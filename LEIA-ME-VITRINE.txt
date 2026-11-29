@@ -1,0 +1,11 @@
+ATUALIZAÇÃO DA VITRINE MR FIGPACK
+
+Envie o conteúdo deste ZIP para a raiz do repositório stickers no GitHub, substituindo os arquivos com o mesmo nome e preservando as pastas.
+
+Inclui cartões compactos por tema, dois cartões de combo separados por versão e seis mascotes originais baseados no perfil Mr FigPack.
+O cabeçalho, o destaque com a estátua, a faixa e o início da vitrine com as prévias foram preservados.
+As páginas dos afiliados e das origens Instagram/TikTok/Facebook usam o mesmo visual.
+Os preços e a disponibilidade continuam sendo consultados no servidor.
+Produtos sem entrega com áudio configurada aparecem como Em breve.
+Esta atualização não altera o checkout, os pedidos, as comissões ou a oferta de atualização de R$ 5.
+As páginas promo1 e promo2 continuam encerradas e não são substituídas por este ZIP.

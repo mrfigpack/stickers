@@ -6,20 +6,27 @@ const sourcePath=location.pathname.replace(/\/index\.html$/, '/').match(/^\/stic
 let storeSource=storeAffiliate?'instagram':sourcePath?(sourcePath[1]==='insta'?'instagram':sourcePath[1]):undefined;
 try{const saved=JSON.parse(localStorage.getItem('figpack-origin')||'null');if(!storeSource&&saved&&['instagram','tiktok','facebook'].includes(saved.source)&&Number.isFinite(saved.at)&&Date.now()-saved.at>=0&&Date.now()-saved.at<1800000)storeSource=saved.source;if(sourcePath||storeAffiliate)localStorage.setItem('figpack-origin',JSON.stringify({source:storeSource,at:Date.now()}));}catch{}
 const DELIVERY_ORIGIN = "https://srv2030058.hstgr.cloud";
-const DELIVERY_PRODUCTS = { "combo-completo": "combo", "respostas-impertinentes": "respostas", "proibido": "proibido", "musicas": "musicas", "animezando": "animezando", "politicando": "politicando", "cantadas": "cantadas" };
+const DELIVERY_PRODUCTS = { "combo-completo": "combo", "respostas-impertinentes": "respostas", "proibido": "proibido", "musicas": "musicas", "animezando": "animezando", "cantadas": "cantadas" };
 let onlineProducts = new Map();
 let onlineLoaded = false;
 let onlineUnavailable = false;
-function deliveryReady(pack) { return onlineProducts.get(DELIVERY_PRODUCTS[pack.id])?.available === true; }
-function deliveryLink(pack) { return `${DELIVERY_ORIGIN}/?pack=${encodeURIComponent(onlineProducts.get(DELIVERY_PRODUCTS[pack.id])?.id || DELIVERY_PRODUCTS[pack.id])}${storeAffiliate ? '&ref=' + encodeURIComponent(storeAffiliate) : ''}${storeSource ? '&origem='+storeSource : ''}`; }
-function purchaseButton(pack, className = 'buy-button', label = 'Comprar') {
-  const purchase = deliveryReady(pack)
-    ? `<a class="${className}" href="${deliveryLink(pack)}" rel="noopener">Comprar <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>`
-    : `<span class="${className} delivery-unavailable" aria-disabled="true">${!onlineLoaded ? 'Carregando...' : onlineUnavailable ? 'Indisponível agora' : 'Em preparação'}</span>`;
-  return `<div class="purchase-options">${purchase}<a class="whatsapp-option" href="${supportLink(pack)}" target="_blank" rel="noopener noreferrer">Atendimento via WhatsApp</a></div>`;
-}
+function selectedDeliveryId(pack){return DELIVERY_PRODUCTS[pack.id]+(pack.withAudio?'-audio':'');}
+function deliveryReady(pack){return !(pack.withAudio&&audioComingSoon.has(pack.id))&&onlineProducts.get(selectedDeliveryId(pack))?.available===true;}
+function deliveryLink(pack){return `${DELIVERY_ORIGIN}/?pack=${encodeURIComponent(onlineProducts.get(selectedDeliveryId(pack))?.id||selectedDeliveryId(pack))}${storeAffiliate?'&ref='+encodeURIComponent(storeAffiliate):''}${storeSource?'&origem='+storeSource:''}`;}
+function variantName(pack){return pack.withAudio?'Com áudio':'Sem áudio';}
+function packPrice(pack){const p=onlineProducts.get(selectedDeliveryId(pack));return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format((p?.amountCents||(pack.withAudio?(pack.id==='combo-completo'?2990:1990):(pack.id==='combo-completo'?1999:1490)))/100);}
+const audioComingSoon=new Set(['musicas','animezando','cantadas']);
+function versionOrder(pack){return audioComingSoon.has(pack.id)?[false,true]:[true,false];}
+function versionOptions(pack){return `<fieldset class="pack-versions"><legend>Escolha a versão</legend>${versionOrder(pack).map(withAudio=>`<button type="button" data-version-pack="${pack.id}" data-audio="${withAudio?'yes':'no'}" aria-pressed="${Boolean(pack.withAudio)===withAudio}" class="${Boolean(pack.withAudio)===withAudio?'selected':''}">${withAudio?'Com áudio':'Sem áudio'} <b>${withAudio&&audioComingSoon.has(pack.id)?'Em breve':packPrice({...pack,withAudio})}</b></button>`).join('')}<small>Com áudio: figurinhas com som. Sem áudio: figurinhas tradicionais.</small></fieldset>`;}
 
-function supportLink(pack) { return 'https://wa.me/558892910298?text=' + encodeURIComponent('Olá! Gostaria de saber sobre os packs'); }
+function purchaseButton(pack,className='buy-button',label='Comprar'){
+ const purchase=deliveryReady(pack)?`<a class="${className}" href="${deliveryLink(pack)}" rel="noopener">Comprar ${variantName(pack).toLowerCase()} ↗</a>`:`<span class="${className} delivery-unavailable" aria-disabled="true">${!onlineLoaded?'Carregando...':onlineUnavailable?'Indisponível agora':pack.withAudio?'Com áudio em breve':'Em preparação'}</span>`;
+ return versionOptions(pack)+`<p class="selected-version">Versão escolhida: <strong>${variantName(pack)}</strong></p><div class="purchase-options">${purchase}<a class="whatsapp-option" href="${supportLink(pack)}" target="_blank" rel="noopener noreferrer">Atendimento via WhatsApp</a></div>`;
+}
+function supportLink(pack){return 'https://wa.me/558892910298?text='+encodeURIComponent('Olá! Gostaria de saber sobre os packs');}
+function refreshComboOffer(){const combo=packs.find(p=>p.id==='combo-completo');document.querySelector('#online-combo-action').innerHTML=purchaseButton(combo,'button dark');document.querySelector('#online-combo-price').textContent=packPrice(combo);}
+document.addEventListener('click',event=>{const option=event.target.closest('[data-version-pack]');if(!option)return;const pack=packs.find(p=>p.id===option.dataset.versionPack);if(!pack)return;pack.withAudio=option.dataset.audio==='yes';renderCatalog();renderPanel();refreshComboOffer();});
+
 async function loadDeliveryCatalog() {
   try {
     const response = await fetch(DELIVERY_ORIGIN + '/api/catalog', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
@@ -32,13 +39,13 @@ async function loadDeliveryCatalog() {
       if (typeof product.storeId === 'string') onlineProducts.set(product.storeId, metadata);
     }
     // The amount displayed must match the amount that will be charged on the server.
-    for (const pack of packs) { const product = onlineProducts.get(DELIVERY_PRODUCTS[pack.id]); if (product?.available) pack.price = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(product.amountCents / 100); }
+    
   } catch { onlineUnavailable = true; }
   onlineLoaded = true; renderCatalog(); renderPanel();
   const combo = packs.find(pack => pack.id === 'combo-completo');
-  document.querySelector('#online-combo-action').innerHTML = purchaseButton(combo, 'button dark', 'Quero o Combo Completo');
-  const price = document.querySelector('#online-combo-price'); if (price) price.textContent = combo.price;
-  document.querySelector('#delivery-store-status').textContent = onlineUnavailable ? 'As compras estão temporariamente indisponíveis. Tente novamente em alguns instantes.' : 'Escolha seu pack, confirme seu email e pague com Pix ou cartão. Receba o acesso na conversa e por email após a confirmação.' + (packs.some(pack => !deliveryReady(pack)) ? ' Alguns packs estarão disponíveis em breve.' : '');
+  refreshComboOffer();
+  const price = document.querySelector('#online-combo-price'); if (price) price.textContent = packPrice(combo);
+  document.querySelector('#delivery-store-status').textContent = onlineUnavailable ? 'As compras estão temporariamente indisponíveis. Tente novamente em alguns instantes.' : 'Escolha seu pack e a versão com ou sem áudio, confirme seu email e pague com Pix ou cartão. Receba o acesso na conversa e por email após a confirmação.' + (packs.some(pack => !deliveryReady(pack)) ? ' Alguns packs estarão disponíveis em breve.' : '');
 }
 const packs = [
   {
@@ -114,7 +121,7 @@ const packs = [
     name: "Animezando",
     category: "cultura pop",
     count: "+100",
-    price: "R$ 9,99",
+    price: "R$ 14,90",
     image: "packs/animezando.png",
     buy: "https://mpago.la/1UUA26J",
     description: "Memes e reações de vários universos de anime.",
@@ -127,28 +134,11 @@ const packs = [
     }
   },
   {
-    id: "politicando",
-    name: "Politicando",
-    category: "humor",
-    count: "+25",
-    price: "R$ 9,99",
-    image: "packs/politicando.png",
-    buy: "https://mpago.la/2MhVk6m",
-    description: "Memes políticos para notícias, debates e discussões do grupo.",
-    badge: "Debate",
-    details: {
-      title: "A zoeira política atravessa eleições.",
-      intro: "Uma coleção de memes políticos para comentar notícias, debates e aquela discussão inevitável do grupo.",
-      highlights: ["Memes políticos", "Reações para debates", "Humor para o grupo", "Mais de 25 figurinhas"],
-      note: "Canal liberado na página da compra após a confirmação do pagamento."
-    }
-  },
-  {
     id: "cantadas",
     name: "Cantadas",
     category: "frases",
     count: "+40",
-    price: "R$ 9,99",
+    price: "R$ 14,90",
     image: "packs/cantadas.png",
     buy: "https://mpago.la/2hy4ZWz",
     description: "Cantadas engraçadas para flertar, puxar assunto e mandar indireta.",
@@ -161,6 +151,8 @@ const packs = [
     }
   }
 ];
+
+for(const pack of packs)pack.withAudio=!audioComingSoon.has(pack.id);
 
 const state = { filter: "todos", query: "", activePackId: "combo-completo" };
 const packPreviews = {
@@ -268,36 +260,30 @@ function normalize(value) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
 }
 
+const mascotFiles={"combo-completo":"combo","respostas-impertinentes":"respostas",proibido:"proibido",musicas:"musicas",animezando:"animezando",cantadas:"cantadas"};
+function mascotImage(pack){return `packs/mascots/${mascotFiles[pack.id]}.png${pack.id==="respostas-impertinentes"?"?v=20261129-r2":""}`;}
+function catalogVariant(pack,withAudio){
+ const variant={...pack,withAudio},ready=deliveryReady(variant)&&!(withAudio&&audioComingSoon.has(pack.id));
+ const title=withAudio?'Com áudio':'Sem áudio';
+ const copy=withAudio?'Figurinhas com som':'Figurinhas tradicionais';
+ const body=`<span class="variant-icon"><i class="bi ${withAudio?'bi-headphones':'bi-volume-mute'}" aria-hidden="true"></i></span><span class="variant-copy"><strong>${title}</strong><small>${copy}</small></span><span class="variant-price"><b>${withAudio&&audioComingSoon.has(pack.id)?'':packPrice(variant)}</b><small>${ready?'Comprar ↗':!onlineLoaded?'Consultando…':onlineUnavailable?'Indisponível':'Em breve'}</small></span>`;
+ return ready?`<a class="theme-variant ${withAudio?'with-sound':'no-sound'}" href="${deliveryLink(variant)}" aria-label="Comprar ${pack.name} ${title.toLowerCase()} por ${packPrice(variant)}">${body}</a>`:`<div class="theme-variant unavailable ${withAudio?'with-sound':'no-sound'}" aria-disabled="true">${body}</div>`;
+}
+function comboCard(pack,withAudio){
+ const variant={...pack,withAudio},ready=deliveryReady(variant);
+ const title=withAudio?'Combo com áudio':'Combo sem áudio';
+ const body=`<img class="theme-mascot" src="${withAudio?mascotImage(pack):'packs/mascots/classico.png'}" alt="Ícone Mr FigPack ${withAudio?'com fones de ouvido':'clássico sem fones'}"><div class="combo-info"><span class="combo-kicker">${withAudio?'DÊ SOM À CONVERSA':'O CLÁSSICO DA LOJA'}</span><h3>${title}</h3><p>${withAudio?'Todos os packs sem áudio + Respostas e Proibido com áudio.':'Todos os temas em figurinhas tradicionais.'}</p><span class="theme-chip"><i class="bi ${withAudio?'bi-headphones':'bi-volume-mute'}" aria-hidden="true"></i> ${withAudio?'Sem áudio + 2 canais com áudio':'+800 figurinhas · sem som'}</span><strong class="combo-amount">${packPrice(variant)}</strong><span class="combo-action">${ready?'Comprar '+(withAudio?'com áudio':'sem áudio')+' ↗':!onlineLoaded?'Consultando disponibilidade…':onlineUnavailable?'Indisponível agora':'Com áudio em breve'}</span></div>`;
+ return ready?`<a class="theme-combo ${withAudio?'sound-combo':'classic-combo'}" href="${deliveryLink(variant)}">${body}</a>`:`<article class="theme-combo ${withAudio?'sound-combo':'classic-combo'} unavailable" aria-disabled="true">${body}</article>`;
+}
 function renderCatalog() {
-  const query = normalize(state.query.trim());
-  const visible = packs.filter((pack) => {
-    const categoryMatch = state.filter === "todos" || pack.category === state.filter;
-    const text = normalize(`${pack.name} ${pack.category} ${pack.description}`);
-    return categoryMatch && (!query || text.includes(query));
-  });
-
-  grid.innerHTML = visible.map((pack, index) => `
-    <article class="product-card pack-${pack.id} ${index === 0 && state.filter === "todos" && !query ? "featured" : ""}">
-      <div class="product-media">
-        <span class="product-badge">${pack.badge}</span>
-        <img src="${pack.image}" alt="Capa do pack ${pack.name}" loading="lazy">
-      </div>
-      <div class="product-content">
-        <div class="product-meta"><span>${pack.category}</span><span>${pack.count} figurinhas</span></div>
-        <h3>${pack.name}</h3>
-        <p>${pack.description}</p>
-        <div class="product-bottom">
-          <span class="product-price">${pack.price}</span>
-          ${purchaseButton(pack)}
-        </div>
-        <small class="buy-reassurance"><i class="bi bi-shield-check" aria-hidden="true"></i> ${deliveryReady(pack) ? "Pix ou cartão &middot; entrega na página" : "Entrega online em preparação"}</small>
-
-        <button class="details-link" type="button" data-pack-id="${pack.id}">Ver detalhes do pack <span aria-hidden="true"><i class="bi bi-chevron-down"></i></span></button>
-      </div>
-    </article>
-  `).join("");
-
-  emptyState.hidden = visible.length !== 0;
+ const query=normalize(state.query.trim());
+ const visible=packs.filter(pack=>(state.filter==='todos'||pack.category===state.filter)&&(!query||normalize(`${pack.name} ${pack.category} ${pack.description}`).includes(query)));
+ const openPacks=new Set([...grid.querySelectorAll('details[open]')].map(p=>p.dataset.themePack));
+ const combo=visible.find(pack=>pack.id==='combo-completo');
+ const individuals=visible.filter(pack=>pack.id!=='combo-completo');
+ grid.classList.add('theme-catalog');
+ grid.innerHTML=(combo?`<div class="theme-combos" aria-label="Combos por versão">${comboCard(combo,true)}${comboCard(combo,false)}</div>`:'')+(individuals.length?`<div class="theme-heading"><h3>Qual é o seu tipo de conversa?</h3><p>Toque no tema e escolha a versão. Confira se ela tem áudio antes de comprar.</p></div><div class="theme-topics">${individuals.map(pack=>`<article class="theme-topic topic-${mascotFiles[pack.id]}"><details data-theme-pack="${pack.id}" ${openPacks.has(pack.id)?'open':''}><summary><img class="theme-mascot" src="${mascotImage(pack)}" alt="Ícone Mr FigPack no tema ${pack.name}" loading="lazy"><span class="theme-topic-name"><strong>${pack.name}</strong><small>${pack.id==='proibido'?'Humor adulto · +18':pack.description}</small><span class="theme-chip">${pack.count} figurinhas</span></span><span class="theme-start-price"><small>${audioComingSoon.has(pack.id)?'Sem áudio':'Com áudio'}</small><b>${packPrice({...pack,withAudio:!audioComingSoon.has(pack.id)})}</b><i class="bi bi-chevron-down" aria-hidden="true"></i></span></summary><div class="theme-options"><p>Qual versão você quer levar?</p>${versionOrder(pack).map(audio=>catalogVariant(pack,audio)).join('')}<small class="version-warning">Sem áudio não inclui som. A versão com áudio é identificada no pagamento e na entrega.</small></div></details><button class="theme-preview" type="button" data-pack-id="${pack.id}"><i class="bi bi-play-circle" aria-hidden="true"></i> Ver prévias e detalhes <span>↗</span></button></article>`).join('')}</div>`:'');
+ emptyState.hidden=visible.length!==0;
 }
 
 function renderTabs() {
@@ -328,8 +314,8 @@ function renderPanel() {
   panelHost.innerHTML = `
     <article class="detail-panel detail-${pack.id}" role="tabpanel" id="detail-panel-${pack.id}" aria-labelledby="detail-tab-${pack.id}">
       <div class="detail-cover">
-        <span class="product-badge">${pack.badge}</span>
-        <img src="${pack.image}" alt="Capa do pack ${pack.name}">
+        <span class="product-badge">${pack.badge}</span><span class="audio-cover-label">${variantName(pack)}</span>
+        <img class="detail-mascot" src="${mascotImage(pack)}" alt="Ícone Mr FigPack no tema ${pack.name}">
         <span class="cover-count">${pack.count}<small>figurinhas</small></span>
       </div>
       <div class="detail-copy">
@@ -350,7 +336,7 @@ function renderPanel() {
         <ul>${pack.details.highlights.map((item) => `<li><span aria-hidden="true"><i class="bi bi-check-lg"></i></span>${item}</li>`).join("")}</ul>
         <div class="detail-note"><span aria-hidden="true"><i class="bi bi-info-circle-fill"></i></span><p>${pack.details.note}</p></div>
         <div class="detail-buy-row">
-          <div class="price"><small>Pack completo por</small><strong>${pack.price}</strong></div>
+          <div class="price"><small>${variantName(pack)}</small><strong>${packPrice(pack)}</strong></div>
           ${purchaseButton(pack, "button primary")}
         </div>
         <small class="delivery-copy">Após a confirmação do pagamento, volte à página da compra para abrir seu canal. Guarde o link ou acesse “Minhas entregas” no mesmo navegador.</small>
