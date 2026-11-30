@@ -13,11 +13,11 @@ let onlineUnavailable = false;
 function selectedDeliveryId(pack){return DELIVERY_PRODUCTS[pack.id]+(pack.withAudio?'-audio':'');}
 function deliveryReady(pack){return !(pack.withAudio&&audioComingSoon.has(pack.id))&&onlineProducts.get(selectedDeliveryId(pack))?.available===true;}
 function deliveryLink(pack){return `${DELIVERY_ORIGIN}/?pack=${encodeURIComponent(onlineProducts.get(selectedDeliveryId(pack))?.id||selectedDeliveryId(pack))}${storeAffiliate?'&ref='+encodeURIComponent(storeAffiliate):''}${storeSource?'&origem='+storeSource:''}`;}
-function variantName(pack){return pack.withAudio?'Com áudio':'Sem áudio';}
+function variantName(pack){return pack.withAudio?'Com áudio':'Normais';}
 function packPrice(pack){const p=onlineProducts.get(selectedDeliveryId(pack));return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format((p?.amountCents||(pack.withAudio?(pack.id==='combo-completo'?2990:1990):(pack.id==='combo-completo'?1999:1490)))/100);}
 const audioComingSoon=new Set(['musicas','animezando','cantadas']);
 function versionOrder(pack){return audioComingSoon.has(pack.id)?[false,true]:[true,false];}
-function versionOptions(pack){return `<fieldset class="pack-versions"><legend>Escolha a versão</legend>${versionOrder(pack).map(withAudio=>`<button type="button" data-version-pack="${pack.id}" data-audio="${withAudio?'yes':'no'}" aria-pressed="${Boolean(pack.withAudio)===withAudio}" class="${Boolean(pack.withAudio)===withAudio?'selected':''}">${withAudio?'Com áudio':'Sem áudio'} <b>${withAudio&&audioComingSoon.has(pack.id)?'Em breve':packPrice({...pack,withAudio})}</b></button>`).join('')}<small>Com áudio: figurinhas com som. Sem áudio: figurinhas tradicionais.</small></fieldset>`;}
+function versionOptions(pack){return `<fieldset class="pack-versions"><legend>Escolha a versão</legend>${versionOrder(pack).map(withAudio=>`<button type="button" data-version-pack="${pack.id}" data-audio="${withAudio?'yes':'no'}" aria-pressed="${Boolean(pack.withAudio)===withAudio}" class="${Boolean(pack.withAudio)===withAudio?'selected':''}">${withAudio?'Com áudio':'Normais'} <b>${withAudio&&audioComingSoon.has(pack.id)?'Em breve':packPrice({...pack,withAudio})}</b></button>`).join('')}<small>Com áudio: figurinhas com som. Normais: figurinhas tradicionais.</small></fieldset>`;}
 
 function purchaseButton(pack,className='buy-button',label='Comprar'){
  const purchase=deliveryReady(pack)?`<a class="${className}" href="${deliveryLink(pack)}" rel="noopener">Comprar ${variantName(pack).toLowerCase()} ↗</a>`:`<span class="${className} delivery-unavailable" aria-disabled="true">${!onlineLoaded?'Carregando...':onlineUnavailable?'Indisponível agora':pack.withAudio?'Com áudio em breve':'Em preparação'}</span>`;
@@ -45,7 +45,7 @@ async function loadDeliveryCatalog() {
   const combo = packs.find(pack => pack.id === 'combo-completo');
   refreshComboOffer();
   const price = document.querySelector('#online-combo-price'); if (price) price.textContent = packPrice(combo);
-  document.querySelector('#delivery-store-status').textContent = onlineUnavailable ? 'As compras estão temporariamente indisponíveis. Tente novamente em alguns instantes.' : 'Escolha seu pack e a versão com ou sem áudio, confirme seu email e pague com Pix ou cartão. Receba o acesso na conversa e por email após a confirmação.' + (packs.some(pack => !deliveryReady(pack)) ? ' Alguns packs estarão disponíveis em breve.' : '');
+  document.querySelector('#delivery-store-status').textContent = onlineUnavailable ? 'As compras estão temporariamente indisponíveis. Tente novamente em alguns instantes.' : 'Escolha seu pack e a versão com áudio ou normal, confirme seu email e pague com Pix ou cartão. Receba o acesso na conversa e por email após a confirmação.' + (packs.some(pack => !deliveryReady(pack)) ? ' Alguns packs estarão disponíveis em breve.' : '');
 }
 const packs = [
   {
@@ -77,7 +77,7 @@ const packs = [
     badge: "Favorito",
     details: {
       title: "A resposta certa, no tom errado.",
-      intro: "Mais de 500 figurinhas para responder amigos, provocar o grupo e encerrar qualquer assunto com personalidade.",
+      intro: "Mais de 500 figurinhas normais para responder amigos, provocar o grupo e encerrar qualquer assunto com personalidade.",
       highlights: ["Respostas rápidas", "Ironia e deboche", "Memes para grupos", "Reações para o dia a dia"],
       note: "Uma coleção grande para variar as respostas sem repetir sempre as mesmas figurinhas."
     }
@@ -95,7 +95,7 @@ const packs = [
     details: {
       title: "Sem filtro e só para os íntimos.",
       intro: "Uma seleção ousada, feita para conversas adultas e grupos em que a zoeira não tem limite.",
-      highlights: ["Conteúdo +18", "Humor sem censura", "Reações ousadas", "Mais de 120 figurinhas"],
+      highlights: ["Conteúdo +18", "Humor sem censura", "Reações ousadas", "Mais de 120 figurinhas normais"],
       note: "Indicado exclusivamente para maiores de 18 anos e para uso responsável."
     }
   },
@@ -112,7 +112,7 @@ const packs = [
     details: {
       title: "Quando uma letra diz tudo.",
       intro: "Trechos, refrões e frases musicais transformados em figurinhas para combinar com cada momento da conversa.",
-      highlights: ["Trechos marcantes", "Frases românticas", "Respostas musicais", "Mais de 30 figurinhas"],
+      highlights: ["Trechos marcantes", "Frases românticas", "Respostas musicais", "Mais de 30 figurinhas normais"],
       note: "Uma seleção compacta para quem sempre encontra uma música para responder."
     }
   },
@@ -129,7 +129,7 @@ const packs = [
     details: {
       title: "Memes de anime para qualquer batalha.",
       intro: "Figurinhas aleatórias de vários animes e de cenas que viraram meme, reunidas no estilo otaku zueiro da Mr FigPack.",
-      highlights: ["Vários universos de anime", "Cenas que viraram meme", "Reações otaku", "Mais de 100 figurinhas"],
+      highlights: ["Vários universos de anime", "Cenas que viraram meme", "Reações otaku", "Mais de 100 figurinhas normais"],
       note: "Pagamento único. Adicione as figurinhas ao seu WhatsApp para guardá-las."
     }
   },
@@ -146,7 +146,7 @@ const packs = [
     details: {
       title: "Do flerte fofo à cantada sem vergonha.",
       intro: "Figurinhas com cantadas engraçadas para quebrar o gelo, puxar assunto e mandar aquela indireta.",
-      highlights: ["Cantadas engraçadas", "Flerte e indiretas", "Respostas românticas", "Mais de 40 figurinhas"],
+      highlights: ["Cantadas engraçadas", "Flerte e indiretas", "Respostas românticas", "Mais de 40 figurinhas normais"],
       note: "Compre uma vez e mantenha o acesso ao pack para sempre."
     }
   }
@@ -264,15 +264,15 @@ const mascotFiles={"combo-completo":"combo","respostas-impertinentes":"respostas
 function mascotImage(pack){return `packs/mascots/${mascotFiles[pack.id]}.png${pack.id==="respostas-impertinentes"?"?v=20261129-r2":""}`;}
 function catalogVariant(pack,withAudio){
  const variant={...pack,withAudio},ready=deliveryReady(variant)&&!(withAudio&&audioComingSoon.has(pack.id));
- const title=withAudio?'Com áudio':'Sem áudio';
+ const title=withAudio?'Com áudio':'Normais';
  const copy=withAudio?'Figurinhas com som':'Figurinhas tradicionais';
  const body=`<span class="variant-icon"><i class="bi ${withAudio?'bi-headphones':'bi-volume-mute'}" aria-hidden="true"></i></span><span class="variant-copy"><strong>${title}</strong><small>${copy}</small></span><span class="variant-price"><b>${withAudio&&audioComingSoon.has(pack.id)?'':packPrice(variant)}</b><small>${ready?'Comprar ↗':!onlineLoaded?'Consultando…':onlineUnavailable?'Indisponível':'Em breve'}</small></span>`;
  return ready?`<a class="theme-variant ${withAudio?'with-sound':'no-sound'}" href="${deliveryLink(variant)}" aria-label="Comprar ${pack.name} ${title.toLowerCase()} por ${packPrice(variant)}">${body}</a>`:`<div class="theme-variant unavailable ${withAudio?'with-sound':'no-sound'}" aria-disabled="true">${body}</div>`;
 }
 function comboCard(pack,withAudio){
  const variant={...pack,withAudio},ready=deliveryReady(variant);
- const title=withAudio?'Combo com áudio':'Combo sem áudio';
- const body=`<img class="theme-mascot" src="${withAudio?mascotImage(pack):'packs/mascots/classico.png'}" alt="Ícone Mr FigPack ${withAudio?'com fones de ouvido':'clássico sem fones'}"><div class="combo-info"><span class="combo-kicker">${withAudio?'DÊ SOM À CONVERSA':'O CLÁSSICO DA LOJA'}</span><h3>${title}</h3><p>${withAudio?'Todos os packs sem áudio + Respostas e Proibido com áudio.':'Todos os temas em figurinhas tradicionais.'}</p><span class="theme-chip"><i class="bi ${withAudio?'bi-headphones':'bi-volume-mute'}" aria-hidden="true"></i> ${withAudio?'Sem áudio + 2 canais com áudio':'+800 figurinhas · sem som'}</span><strong class="combo-amount">${packPrice(variant)}</strong><span class="combo-action">${ready?'Comprar '+(withAudio?'com áudio':'sem áudio')+' ↗':!onlineLoaded?'Consultando disponibilidade…':onlineUnavailable?'Indisponível agora':'Com áudio em breve'}</span></div>`;
+ const title=withAudio?'Combo com áudio':'Combo Normal';
+ const body=`<img class="theme-mascot" src="${withAudio?mascotImage(pack):'packs/mascots/classico.png'}" alt="Ícone Mr FigPack ${withAudio?'com fones de ouvido':'clássico sem fones'}"><div class="combo-info"><span class="combo-kicker">${withAudio?'DÊ SOM À CONVERSA':'O CLÁSSICO DA LOJA'}</span><h3>${title}</h3><p>${withAudio?'Todos os packs de figurinhas normais + Respostas e Proibido com áudio.':'Todos os temas em figurinhas tradicionais.'}</p><span class="theme-chip"><i class="bi ${withAudio?'bi-headphones':'bi-volume-mute'}" aria-hidden="true"></i> ${withAudio?'Normais + 2 canais com áudio':'+800 figurinhas normais'}</span><strong class="combo-amount">${packPrice(variant)}</strong><span class="combo-action">${ready?'Comprar '+(withAudio?'com áudio':'normais')+' ↗':!onlineLoaded?'Consultando disponibilidade…':onlineUnavailable?'Indisponível agora':'Com áudio em breve'}</span></div>`;
  return ready?`<a class="theme-combo ${withAudio?'sound-combo':'classic-combo'}" href="${deliveryLink(variant)}">${body}</a>`:`<article class="theme-combo ${withAudio?'sound-combo':'classic-combo'} unavailable" aria-disabled="true">${body}</article>`;
 }
 function renderCatalog() {
@@ -282,7 +282,7 @@ function renderCatalog() {
  const combo=visible.find(pack=>pack.id==='combo-completo');
  const individuals=visible.filter(pack=>pack.id!=='combo-completo');
  grid.classList.add('theme-catalog');
- grid.innerHTML=(combo?`<div class="theme-combos" aria-label="Combos por versão">${comboCard(combo,true)}${comboCard(combo,false)}</div>`:'')+(individuals.length?`<div class="theme-heading"><h3>Qual é o seu tipo de conversa?</h3><p>Toque no tema e escolha a versão. Confira se ela tem áudio antes de comprar.</p></div><div class="theme-topics">${individuals.map(pack=>`<article class="theme-topic topic-${mascotFiles[pack.id]}"><details data-theme-pack="${pack.id}" ${openPacks.has(pack.id)?'open':''}><summary><img class="theme-mascot" src="${mascotImage(pack)}" alt="Ícone Mr FigPack no tema ${pack.name}" loading="lazy"><span class="theme-topic-name"><strong>${pack.name}</strong><small>${pack.id==='proibido'?'Humor adulto · +18':pack.description}</small><span class="theme-chip">${pack.count} figurinhas</span></span><span class="theme-start-price"><small>${audioComingSoon.has(pack.id)?'Sem áudio':'Com áudio'}</small><b>${packPrice({...pack,withAudio:!audioComingSoon.has(pack.id)})}</b><i class="bi bi-chevron-down" aria-hidden="true"></i></span></summary><div class="theme-options"><p>Qual versão você quer levar?</p>${versionOrder(pack).map(audio=>catalogVariant(pack,audio)).join('')}<small class="version-warning">Sem áudio não inclui som. A versão com áudio é identificada no pagamento e na entrega.</small></div></details><button class="theme-preview" type="button" data-pack-id="${pack.id}"><i class="bi bi-play-circle" aria-hidden="true"></i> Ver prévias e detalhes <span>↗</span></button></article>`).join('')}</div>`:'');
+ grid.innerHTML=(combo?`<div class="theme-combos" aria-label="Combos por versão">${comboCard(combo,true)}${comboCard(combo,false)}</div>`:'')+(individuals.length?`<div class="theme-heading"><h3>Qual é o seu tipo de conversa?</h3><p>Toque no tema e escolha a versão. As quantidades anunciadas são das figurinhas normais; as figurinhas com áudio estão sendo adicionadas aos packs.</p></div><div class="theme-topics">${individuals.map(pack=>`<article class="theme-topic topic-${mascotFiles[pack.id]}"><details data-theme-pack="${pack.id}" ${openPacks.has(pack.id)?'open':''}><summary><img class="theme-mascot" src="${mascotImage(pack)}" alt="Ícone Mr FigPack no tema ${pack.name}" loading="lazy"><span class="theme-topic-name"><strong>${pack.name}</strong><small>${pack.id==='proibido'?'Humor adulto · +18':pack.description}</small><span class="theme-chip">${pack.count} figurinhas normais</span></span><span class="theme-start-price"><small>${audioComingSoon.has(pack.id)?'Normais':'Com áudio'}</small><b>${packPrice({...pack,withAudio:!audioComingSoon.has(pack.id)})}</b><i class="bi bi-chevron-down" aria-hidden="true"></i></span></summary><div class="theme-options"><p>Qual versão você quer levar?</p>${versionOrder(pack).map(audio=>catalogVariant(pack,audio)).join('')}<small class="version-warning">A quantidade anunciada é das figurinhas normais. As figurinhas com áudio estão sendo adicionadas aos packs. Confira a versão antes de comprar.</small></div></details><button class="theme-preview" type="button" data-pack-id="${pack.id}"><i class="bi bi-play-circle" aria-hidden="true"></i> Ver prévias e detalhes <span>↗</span></button></article>`).join('')}</div>`:'');
  emptyState.hidden=visible.length!==0;
 }
 
@@ -316,7 +316,7 @@ function renderPanel() {
       <div class="detail-cover">
         <span class="product-badge">${pack.badge}</span><span class="audio-cover-label">${variantName(pack)}</span>
         <img class="detail-mascot" src="${mascotImage(pack)}" alt="Ícone Mr FigPack no tema ${pack.name}">
-        <span class="cover-count">${pack.count}<small>figurinhas</small></span>
+        <span class="cover-count">${pack.count}<small>figurinhas normais</small></span>
       </div>
       <div class="detail-copy">
         <div class="detail-meta"><span>${pack.category}</span><span>Pagamento &uacute;nico</span></div>
