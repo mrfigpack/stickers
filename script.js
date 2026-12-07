@@ -25,7 +25,7 @@ function purchaseButton(pack,className='buy-button',label='Comprar'){
 }
 function supportLink(pack){return 'https://wa.me/558892910298?text='+encodeURIComponent(storeAffiliate==='helena'?'Olá! Vim pela loja!':'Olá! Gostaria de saber sobre os packs');}
 function refreshComboOffer(){const combo=packs.find(p=>p.id==='combo-completo');document.querySelector('#online-combo-action').innerHTML=purchaseButton(combo,'button dark');document.querySelector('#online-combo-price').textContent=packPrice(combo);}
-document.addEventListener('click',event=>{const option=event.target.closest('[data-version-pack]');if(!option)return;const pack=packs.find(p=>p.id===option.dataset.versionPack);if(!pack)return;pack.withAudio=option.dataset.audio==='yes';renderCatalog();renderPanel();refreshComboOffer();});
+document.addEventListener('click',event=>{const option=event.target.closest('[data-version-pack]');if(!option)return;const pack=packs.find(p=>p.id===option.dataset.versionPack);if(!pack)return;pack.withAudio=option.dataset.audio==='yes';renderCatalog();renderTabs();renderPanel();refreshComboOffer();});
 
 async function loadDeliveryCatalog() {
   try {
@@ -289,14 +289,35 @@ function renderCatalog() {
 
 function renderTabs() {
   tabs.innerHTML = packs.map((pack) => `
-    <button class="detail-tab tab-${pack.id} ${pack.id === state.activePackId ? "active" : ""}" type="button" role="tab"
+    <button class="detail-tab tab-${pack.id} ${pack.id==='combo-completo'&&!pack.withAudio?'tab-combo-normal':''} ${pack.id === state.activePackId ? "active" : ""}" type="button" role="tab"
       id="detail-tab-${pack.id}" aria-controls="detail-panel-${pack.id}"
       aria-selected="${pack.id === state.activePackId}" tabindex="${pack.id === state.activePackId ? "0" : "-1"}"
       data-tab-id="${pack.id}">${pack.name}</button>
   `).join("");
 }
 
+const tiktokPackVideos = [{"id": "7715856687319534868", "packId": "respostas-impertinentes", "label": "Respostas", "position": 1}, {"id": "7715597406020046101", "packId": "respostas-impertinentes", "label": "Respostas", "position": 2}, {"id": "7715183724324785414", "packId": "respostas-impertinentes", "label": "Respostas", "position": 3}, {"id": "7715185028338027777", "packId": "respostas-impertinentes", "label": "Respostas", "position": 4}, {"id": "7713662065973431573", "packId": "respostas-impertinentes", "label": "Respostas", "position": 5}, {"id": "7713661822078946566", "packId": "respostas-impertinentes", "label": "Respostas", "position": 6}, {"id": "7713029735713885461", "packId": "respostas-impertinentes", "label": "Respostas", "position": 7}, {"id": "7713029566553459974", "packId": "respostas-impertinentes", "label": "Respostas", "position": 8}, {"id": "7712982508018715925", "packId": "respostas-impertinentes", "label": "Respostas", "position": 9}, {"id": "7712609081323719943", "packId": "proibido", "label": "Proibido", "position": 10}, {"id": "7712508460910333192", "packId": "respostas-impertinentes", "label": "Respostas", "position": 11}, {"id": "7712150520378477842", "packId": "proibido", "label": "Proibido", "position": 12}];
+function videosForPack(pack){return tiktokPackVideos.filter(v=>pack.id==='combo-completo'||v.packId===pack.id);}
+function videoPreviewSection(pack){
+ const videos=videosForPack(pack);if(!videos.length)return '';
+ return `<section class="pack-video-previews compact-preview" aria-label="Vídeos de demonstração do pack ${pack.name}"><button class="preview-teaser" type="button" aria-label="Abrir vídeos de ${pack.name}"><span class="teaser-art" aria-hidden="true"><span class="teaser-bubble">${pack.id==='proibido'?'Só entre a gente…':'O grupo não perdoa 😂'}</span><span class="teaser-response">${pack.id==='proibido'?'SEM FILTRO.':'KKKK PRONTO.'}</span></span><span class="teaser-footer"><span class="teaser-play"><i class="bi bi-play-fill" aria-hidden="true"></i></span><span><strong>Assistir às prévias</strong><small>${videos.length} vídeos · ${pack.name}</small></span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></span></button><dialog class="video-dialog" aria-label="Prévias em vídeo de ${pack.name}"><header class="video-modal-header"><div><strong>${pack.name}</strong><small>Prévias em vídeo</small></div><button class="video-close" type="button" aria-label="Fechar vídeo"><i class="bi bi-x-lg" aria-hidden="true"></i></button></header><div class="pack-video-stage"></div><div class="video-navigation"><button class="video-step" type="button" data-video-step="-1" aria-label="Vídeo anterior" disabled><i class="bi bi-chevron-left" aria-hidden="true"></i></button><div class="video-current" aria-live="polite"><strong>Prévia <span class="video-index">01</span><span class="video-index-total"> / ${String(videos.length).padStart(2,'0')}</span></strong><small class="video-pack-label">${videos[0].label}</small></div><button class="video-step" type="button" data-video-step="1" aria-label="Próximo vídeo"><i class="bi bi-chevron-right" aria-hidden="true"></i></button></div><div class="pack-video-options" role="group" aria-label="Escolher vídeo">${videos.map((v,i)=>`<button type="button" data-tiktok-index="${i}" aria-label="Assistir prévia ${i+1} de ${v.label}" aria-pressed="${i===0}"><span></span></button>`).join('')}</div><a class="video-tiktok-link" href="https://www.tiktok.com/@mrfigpack/video/${videos[0].id}" target="_blank" rel="noopener noreferrer"><i class="bi bi-tiktok" aria-hidden="true"></i> Abrir no TikTok ↗</a></dialog></section>`;
+}
+function setupVideoPreviews(pack){
+ const section=panelHost.querySelector('.pack-video-previews');if(!section)return;const videos=videosForPack(pack),dialog=section.querySelector('dialog');let activeIndex=0;
+ const show=index=>{const video=videos[index];if(!video)return;activeIndex=index;
+  section.querySelectorAll('[data-tiktok-index]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.tiktokIndex)===index)));
+  section.querySelector('.video-index').textContent=String(index+1).padStart(2,'0');section.querySelector('.video-pack-label').textContent=video.label;
+  section.querySelector('[data-video-step="-1"]').disabled=index===0;section.querySelector('[data-video-step="1"]').disabled=index===videos.length-1;
+  const frame=document.createElement('iframe');frame.src='https://www.tiktok.com/player/v1/'+video.id+'?autoplay=1&controls=1&volume_control=1&fullscreen_button=1&description=0&music_info=0&rel=0';frame.title='Prévia '+(index+1)+' · '+video.label+' · Mr FigPack';frame.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
+  section.querySelector('.pack-video-stage').replaceChildren(frame);section.querySelector('.video-tiktok-link').href='https://www.tiktok.com/@mrfigpack/video/'+video.id;
+ };
+ dialog.addEventListener('close',()=>section.querySelector('.pack-video-stage').replaceChildren());
+ dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const box=dialog.getBoundingClientRect();if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)dialog.close();});
+ section.addEventListener('click',event=>{if(event.target.closest('.preview-teaser')){dialog.showModal();show(activeIndex);return;}if(event.target.closest('.video-close'))return dialog.close();const dot=event.target.closest('[data-tiktok-index]');if(dot)return show(Number(dot.dataset.tiktokIndex));const step=event.target.closest('[data-video-step]');if(step&&!step.disabled)show(activeIndex+Number(step.dataset.videoStep));});
+}
+
 function renderPanel() {
+  panelHost.querySelector('dialog[open]')?.close();
   const pack = packs.find((item) => item.id === state.activePackId) || packs[0];
   const previewImages = packPreviews[pack.id] || [];
   const previewCards = Array.from({ length: Math.max(4, previewImages.length) }, (_, index) => {
@@ -313,7 +334,7 @@ function renderPanel() {
     `;
   }).join("");
   panelHost.innerHTML = `
-    <article class="detail-panel detail-${pack.id}" role="tabpanel" id="detail-panel-${pack.id}" aria-labelledby="detail-tab-${pack.id}">
+    <article class="detail-panel detail-${pack.id} ${pack.id==='combo-completo'&&!pack.withAudio?'detail-combo-normal':''}" role="tabpanel" id="detail-panel-${pack.id}" aria-labelledby="detail-tab-${pack.id}">
       <div class="detail-cover">
         <span class="product-badge">${pack.badge}</span><span class="audio-cover-label">${variantName(pack)}</span>
         <img class="detail-mascot" src="${mascotImage(pack)}" alt="Ícone Mr FigPack no tema ${pack.name}">
@@ -322,7 +343,9 @@ function renderPanel() {
       <div class="detail-copy">
         <div class="detail-meta"><span>${pack.category}</span><span>Pagamento &uacute;nico</span></div>
         <h3>${pack.details.title}</h3>
-        <p>${pack.details.intro}</p>
+        ${videosForPack(pack).length?'':`<p>${pack.details.intro}</p>`}
+        ${videoPreviewSection(pack)}
+        ${videosForPack(pack).length?'<details class="still-previews"><summary>Ver figurinhas normais <i class="bi bi-chevron-down" aria-hidden="true"></i></summary>':''}
         <section class="pack-preview" aria-label="Pr&eacute;vias do pack ${pack.name}">
           <div class="preview-heading">
             <strong>Veja uma pr&eacute;via</strong>
@@ -334,8 +357,11 @@ function renderPanel() {
             <button class="preview-nav preview-next" type="button" aria-label="Pr&oacute;xima pr&eacute;via"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
           </div>
         </section>
+        ${videosForPack(pack).length?'</details>':''}
+        ${videosForPack(pack).length?`<details class="pack-more-info"><summary>Sobre este pack <i class="bi bi-chevron-down" aria-hidden="true"></i></summary><p>${pack.details.intro}</p>`:''}
         <ul>${pack.details.highlights.map((item) => `<li><span aria-hidden="true"><i class="bi bi-check-lg"></i></span>${item}</li>`).join("")}</ul>
         <div class="detail-note"><span aria-hidden="true"><i class="bi bi-info-circle-fill"></i></span><p>${pack.details.note}</p></div>
+        ${videosForPack(pack).length?'</details>':''}
         <div class="detail-buy-row">
           <div class="price"><small>${variantName(pack)}</small><strong>${packPrice(pack)}</strong></div>
           ${purchaseButton(pack, "button primary")}
@@ -345,6 +371,7 @@ function renderPanel() {
     </article>
   `;
   setupDetailPreviewCarousel();
+  setupVideoPreviews(pack);
 }
 
 function setupDetailPreviewCarousel() {
